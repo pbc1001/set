@@ -55,7 +55,7 @@ function RecordPrompt({ busy, score, error, save, dismiss, skip }: {
   </dialog>;
 }
 
-export function Practice({ children }: { children: ReactNode }) {
+export function Practice({ children, faces }: { children: ReactNode; faces: boolean }) {
   const [run, setRun] = useState<Run | null>(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
@@ -147,7 +147,7 @@ export function Practice({ children }: { children: ReactNode }) {
       </div>
     </div>
     <GameBoard key={run.online ? run.practice.id : run.id} play={play} version={play.found} pending={busy || showPrompt} spectator={false}
-      practice message={error || message} returnsToLobby={false} claim={claim} />
+      practice faces={faces} message={error || message} returnsToLobby={false} claim={claim} />
     <aside className="play-details" aria-label="연습 정보">
       <div className="play-tools">
         {children}
