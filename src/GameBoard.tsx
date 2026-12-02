@@ -8,7 +8,6 @@ interface Props {
   pending: boolean;
   spectator: boolean;
   practice?: boolean;
-  faces?: boolean;
   standings?: ReactNode;
   message: string;
   finder?: string;
@@ -19,7 +18,7 @@ interface Props {
   claim: (positions: number[]) => void;
 }
 
-export function GameBoard({ play, version, pending, spectator, practice, faces, standings, message, finder, goal, remoteSelections, select, returnsToLobby, claim }: Props) {
+export function GameBoard({ play, version, pending, spectator, practice, standings, message, finder, goal, remoteSelections, select, returnsToLobby, claim }: Props) {
   const [display, setDisplay] = useState(play);
   const [selected, setSelected] = useState<number[]>([]);
   const [burst, setBurst] = useState<number[]>([]);
@@ -116,13 +115,13 @@ export function GameBoard({ play, version, pending, spectator, practice, faces, 
           const key = keyAt(position);
           const order = burst.indexOf(position);
           const others = remoteSelections?.filter(player => player.cards.includes(card.id)) ?? [];
-          const description = `${spectator ? '' : `${key}, `}${describeCard(card, faces)}`;
-          return <button key={card.id} type="button" className="playing-card" data-extra={position >= INITIAL_SIZE} data-card-color={faces ? card.color : undefined}
+          const description = `${spectator ? '' : `${key}, `}${describeCard(card)}`;
+          return <button key={card.id} type="button" className="playing-card" data-extra={position >= INITIAL_SIZE}
             data-burst={order >= 0} tabIndex={spectator ? -1 : undefined} aria-keyshortcuts={spectator ? undefined : key}
             aria-pressed={spectator ? undefined : selected.includes(position)} aria-disabled={locked}
             aria-label={others.length ? `${description}, ${others.map(player => player.name).join(', ')} 선택 중` : description} onClick={() => choose(position)}
             style={{ '--delay': `${order * 45}ms`, gridColumn: index % columns + 1, gridRow: Math.floor(index / columns) + 1 } as CSSProperties}>
-            {!spectator && <kbd aria-hidden="true">{key}</kbd>}<CardArt card={card} faces={faces} />
+            {!spectator && <kbd aria-hidden="true">{key}</kbd>}<CardArt card={card} />
             {!!others.length && <span className="card-selectors" aria-hidden="true">
               {others.map(player => <span key={player.id} data-player={player.id} title={player.name}>{player.name}</span>)}
             </span>}

@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { Card } from '../shared/game';
-import { CHARACTER_COLORS, CHARACTER_NAMES, OUTFIT_NAMES, drawCharacter, getCharacterAtlas, loadCharacterAtlas } from './CharacterArt';
 
 type Art = Omit<Card, 'id'>;
 
@@ -8,7 +7,6 @@ const COLORS = ["#16744b", "#bf3140", "#723eb2"];
 const COLOR_NAMES = ["초록색", "빨간색", "보라색"];
 const SHAPE_NAMES = ["타원", "마름모", "물결"];
 const FILL_NAMES = ["채움", "줄무늬", "테두리"];
-
 function makeShape(context: CanvasRenderingContext2D, shape: number, y: number) {
   context.beginPath();
   if (shape === 0) {
@@ -30,7 +28,7 @@ function makeShape(context: CanvasRenderingContext2D, shape: number, y: number) 
   context.closePath();
 }
 
-function drawSymbols(canvas: HTMLCanvasElement, card: Art, atlas?: HTMLImageElement) {
+function drawSymbols(canvas: HTMLCanvasElement, card: Art) {
   const ratio = Math.max(2, window.devicePixelRatio || 1);
   canvas.width = 72 * ratio;
   canvas.height = 98 * ratio;
@@ -42,13 +40,8 @@ function drawSymbols(canvas: HTMLCanvasElement, card: Art, atlas?: HTMLImageElem
   context.fillStyle = COLORS[card.color];
   context.strokeStyle = COLORS[card.color];
 
-  const gap = atlas ? (card.count === 1 ? 43 : 29.5) : 27;
   for (let i = 0; i <= card.count; i++) {
-    const y = 49 + (i - card.count / 2) * gap;
-    if (atlas) {
-      drawCharacter(context, card, y, atlas);
-      continue;
-    }
+    const y = 49 + (i - card.count / 2) * 27;
     makeShape(context, card.shape, y);
     if (card.fill === 0) {
       context.fill();
@@ -73,30 +66,14 @@ function drawSymbols(canvas: HTMLCanvasElement, card: Art, atlas?: HTMLImageElem
 }
 
 
-export function describeCard(card: Card, faces = false) {
-  if (faces) return `${CHARACTER_COLORS[card.color]} ${CHARACTER_NAMES[card.shape]} ${card.count + 1}개, ${OUTFIT_NAMES[card.fill]}`;
+export function describeCard(card: Card) {
   return `${COLOR_NAMES[card.color]} ${SHAPE_NAMES[card.shape]} ${card.count + 1}개, ${FILL_NAMES[card.fill]}`;
 }
 
-export function CardArt({ card, faces = false }: { card: Art; faces?: boolean }) {
+export function CardArt({ card }: { card: Art }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
-    const element = canvas.current;
-    if (!element) return;
-    const atlas = faces ? getCharacterAtlas() : undefined;
-    if (!faces || atlas) {
-      drawSymbols(element, card, atlas);
-      return;
-    }
-
-    let active = true;
-    element.getContext('2d')?.clearRect(0, 0, element.width, element.height);
-    void loadCharacterAtlas().then(image => {
-      if (active) drawSymbols(element, card, image);
-    }, () => {
-      if (active) drawSymbols(element, card);
-    });
-    return () => { active = false; };
-  }, [card, faces]);
-  return <canvas ref={canvas} width={72} height={98} aria-hidden="true" />;
+    if (canvas.current) drawSymbols(canvas.current, card);
+  }, [card]);
+  return <canvas ref={canvas} aria-hidden="true" />;
 }

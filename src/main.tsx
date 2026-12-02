@@ -1,31 +1,25 @@
-import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Global } from '@emotion/react';
 import { MAX_ROOM_PLAYERS, PLAYER_NAME_LIMIT, RACE_TARGET, playerName, type Player, type RoomMode } from '../shared/game';
 import { CardArt } from './CardArt';
-import { CHARACTER_COLORS, CHARACTER_NAMES } from './CharacterArt';
 import { GameBoard } from './GameBoard';
 import { HallOfFame, Practice } from './Practice';
 import { Action, styles } from './styles';
 import { activeName, preferredName, useRoom } from './room';
-import { readTheme, themeKey, ThemePicker, ThemeWallpaper, type Theme } from './themes';
 
 const locationAtLoad = new URL(location.href);
 const invited = locationAtLoad.searchParams.get('room');
 const initialPage = invited ? 'join' : locationAtLoad.pathname.replace(/^\/|\/$/g, '') || 'home';
 const sample = [0, 1, 2].map(count => ({ count, color: count, shape: count, fill: count }));
 const examples = [0, 1, 2].map(count => ({ count, color: 2, shape: 0, fill: 0 }));
-const faceSamples = [2, 0, 1].map((fill, shape) => ({ shape, color: shape, count: 0, fill }));
-const characterExamples = examples.map(card => ({ ...card, color: 0, fill: 2 }));
-const faceOrder = { hachiware: [1, 0, 2], chiikawa: [0, 1, 2], usagi: [0, 2, 1], friends: [0, 1, 2] };
 const modes = {
   classic: { title: '한 덱', description: '덱을 다 쓰고 가능한 SET이 없어지면 종료' },
   race: { title: `무한 모드 · ${RACE_TARGET} SET 선승`, description: `덱을 이어서 사용하고, 개인 SET ${RACE_TARGET}개를 먼저 찾으면 승리` },
 };
 const roomModes = ['classic', 'race'] as const;
 
-function Home({ theme }: { theme: Theme }) {
-  const cards = theme === 'classic' ? sample : faceOrder[theme].map(shape => faceSamples[shape]);
+function Home() {
   return <section className="home">
     <div className="home-copy">
       <h1>세 장이 모이면<br /><em>하나의 SET.</em></h1>
@@ -41,10 +35,8 @@ function Home({ theme }: { theme: Theme }) {
     </div>
     <div className="hero-art" aria-hidden="true">
       <div className="hero-disc" />
-      {theme === 'classic' && <><div className="hero-spark spark-one">✦</div><div className="hero-spark spark-two">✧</div></>}
-      {cards.map((card, i) => <div className={`hero-card hero-card-${i}`} key={card.shape} data-card-color={theme !== 'classic' ? card.color : undefined}>
-        <CardArt card={card} faces={theme !== 'classic'} />
-      </div>)}
+      <div className="hero-spark spark-one">✦</div><div className="hero-spark spark-two">✧</div>
+      {sample.map((card, i) => <div className={`hero-card hero-card-${i}`} key={i}><CardArt card={card} /></div>)}
     </div>
   </section>;
 }
@@ -118,13 +110,13 @@ function RoundStandings({ players, title }: { players: Player[]; title: string }
   </section>;
 }
 
-function Rules({ faces }: { faces: boolean }) {
+function Rules() {
   return <details className="play-detail">
     <summary>게임 규칙</summary>
     <p>카드를 클릭하거나 카드에 적힌 키로 선택하세요.</p>
-    <p>세 카드의 {faces ? '개수, 색, 캐릭터, 복장이' : '개수, 색, 모양, 채움이'} 속성마다 <strong>모두 같거나 모두 다르면</strong> SET입니다.</p>
-    <div className="examples" role="img" aria-label={`${faces ? `${CHARACTER_COLORS[0]} ${CHARACTER_NAMES[0]} 기본 복장` : '보라색 타원'}이 각각 1개, 2개, 3개인 SET 예시`}>
-      {(faces ? characterExamples : examples).map(card => <div key={card.count} data-card-color={faces ? card.color : undefined}><CardArt card={card} faces={faces} /></div>)}
+    <p>세 카드의 개수, 색, 모양, 채움이 속성마다 <strong>모두 같거나 모두 다르면</strong> SET입니다.</p>
+    <div className="examples" role="img" aria-label="보라색 타원이 각각 1개, 2개, 3개인 SET 예시">
+      {examples.map(card => <div key={card.count}><CardArt card={card} /></div>)}
     </div>
     <p>가능한 SET이 없으면 카드 세 장을 더 열어요. 첫 추가 열은 <kbd>T</kbd> <kbd>G</kbd> <kbd>B</kbd>입니다.</p>
   </details>;
@@ -132,8 +124,6 @@ function Rules({ faces }: { faces: boolean }) {
 
 function App() {
   const { session, online, busy, error, enter, move, select } = useRoom();
-  const [theme, setTheme] = useState(() => readTheme(localStorage.getItem(themeKey)));
-  const faces = theme !== 'classic';
   const [code, setCode] = useState(invited ?? '');
   const [name, setName] = useState(() => (invited && activeName(invited.toLowerCase())) || preferredName());
   const page = session ? session.room.play ? 'play' : 'lobby' : initialPage === 'lobby' ? 'join' : initialPage;
@@ -144,8 +134,6 @@ function App() {
   const spectator = session?.id === null;
   const isHost = Boolean(session && session.id === session.room.players[0]?.id);
   const leaveButton = <button className="quiet leave-button" type="button" disabled={busy} onClick={() => void move('leave')}>나가기</button>;
-
-  useLayoutEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
 
   useEffect(() => {
     if (invited && /^\/(lobby|play)\/?$/.test(locationAtLoad.pathname)) {
@@ -175,7 +163,6 @@ function App() {
 
   return <>
     <Global styles={styles} />
-    {theme === 'friends' && <ThemeWallpaper />}
     <header className="topbar"><div className="shell topbar-inner">
       <a href="/" className="brand" aria-label="SET LAB 홈" onClick={event => {
         if (session) {
@@ -183,13 +170,10 @@ function App() {
           void move('leave');
         }
       }}><b aria-hidden="true">✦</b><span>SET<span>LAB</span></span></a>
-      <div className="topbar-actions">
-        <ThemePicker theme={theme} choose={value => { localStorage.setItem(themeKey, value); setTheme(value); }} />
-        {play && isHost && <button type="button" className="small-button" disabled={busy || play.finished} onClick={() => void move('reset')}>새 게임</button>}
-      </div>
+      {play && isHost && <button type="button" className="small-button" disabled={busy || play.finished} onClick={() => void move('reset')}>새 게임</button>}
     </div></header>
     <main className="shell">
-      {page === 'home' && <Home theme={theme} />}
+      {page === 'home' && <Home />}
       {page === 'records' && <Panel title="명예의 전당"><HallOfFame /></Panel>}
       {page === 'create' && <Panel title="새 방 만들기">
         <p>대기실에서 초대 링크를 공유하고 게임을 시작하세요.</p>
@@ -227,16 +211,16 @@ function App() {
         {!isHost && !spectator && <p className="notice" role="status">방장이 시작하면 자동으로 이동해요.</p>}
         {error && <p className="notice" role="status">{error}</p>}
       </Panel>}
-      {page === 'play' && !session && <Practice faces={faces}><Rules faces={faces} /></Practice>}
+      {page === 'play' && !session && <Practice><Rules /></Practice>}
       {session && play && <div className="play-layout">
-        <GameBoard key={session.code} play={play} version={session.room.boardVersion} pending={busy} spectator={spectator} message={error || message} faces={faces} returnsToLobby
+        <GameBoard key={session.code} play={play} version={session.room.boardVersion} pending={busy} spectator={spectator} message={error || message} returnsToLobby
           finder={finder} goal={goal} remoteSelections={remoteSelections} select={positions => void select(positions.flatMap(position => play.slots[position]?.id ?? []))}
           standings={!!roundResult?.length && <RoundStandings players={roundResult} title="최종 순위" />}
           claim={positions => void move('claim', { cards: positions.flatMap(position => play.slots[position]?.id ?? []) })} />
         <aside className="play-details" aria-label="게임 정보">
           <Roster players={session.room.players} me={session.id} scores goal={goal} />
           <div className="play-tools">
-            <Rules faces={faces} />
+            <Rules />
             <details className="play-detail">
               <summary>방 정보</summary>
               <RoomInvite code={session.code} />
